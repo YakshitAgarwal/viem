@@ -1,12 +1,19 @@
 import { privateKeyToAccount } from "viem/accounts";
 import dotenv from "dotenv";
-import { createWalletClient, http, publicActions } from "viem";
+import {
+  createWalletClient,
+  getContract,
+  http,
+  publicActions,
+  type Abi,
+} from "viem";
 import { arbitrumSepolia } from "viem/chains";
 import funJson from "../bin/contracts/Fun.json" with { type: "json" };
 
 dotenv.config();
 
-const { abi, bytecode } = funJson;
+const abi = funJson.abi as Abi;
+const bytecode = funJson.bytecode as `0x${string}`;
 
 const privateKey = process.env.PRIVATE_KEY as `0x${string}`;
 const account = privateKeyToAccount(privateKey);
@@ -29,11 +36,48 @@ const account = privateKeyToAccount(privateKey);
   });
 
   if (contractAddress) {
-    const x = await client.readContract({
-      address: contractAddress,
+    const contract = getContract({
       abi,
-      functionName: "x",
+      address: contractAddress,
+      client,
     });
-    console.log(x);
+
+    const x = await contract.read.x!();
+    console.log("before:", x);
+
+    const writeHash = await contract.write.changeX!([135n]);
+
+    await client.waitForTransactionReceipt({
+      hash: writeHash,
+    });
+
+    const x2 = await contract.read.x!();
+    console.log("after:", x2);
+
+    console.log({ contractAddress });
+    // const x = await client.readContract({
+    //   address: contractAddress,
+    //   abi,
+    //   functionName: "x",
+    // });
+    // console.log(x);
+
+    // const writeHash = await client.writeContract({
+    //   address: contractAddress,
+    //   abi,
+    //   functionName: "changeX",
+    //   args: [122n],
+    // });
+
+    // await client.waitForTransactionReceipt({
+    //   hash: writeHash,
+    // });
+
+    // const x2 = await client.readContract({
+    //   address: contractAddress,
+    //   abi,
+    //   functionName: "x",
+    // });
+    // console.log(x2);
   }
 })();
